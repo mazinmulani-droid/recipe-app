@@ -1,0 +1,11 @@
+# Free static site: the web version in guest mode
+services:
+  - type: web
+    name: recipe-app
+    runtime: static
+    buildCommand: npm --prefix mobile ci && cd mobile && npx expo export --platform web
+    staticPublishPath: mobile/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html

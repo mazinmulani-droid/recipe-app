@@ -1,8 +1,8 @@
-import { View, Text, Alert, ScrollView, TouchableOpacity } from "react-native";
+import { View, Text, Alert, Linking, ScrollView, TouchableOpacity } from "react-native";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useEffect, useState } from "react";
-import { useUser } from "@clerk/clerk-expo";
-import { API_URL } from "../../constants/api";
+import { useAccount } from "../../hooks/useAccount";
+import { addFavorite, listFavorites, removeFavorite } from "../../services/favorites";
 import { MealAPI } from "../../services/mealAPI";
 import LoadingSpinner from "../../components/LoadingSpinner";
 import { Image } from "expo-image";
@@ -12,7 +12,6 @@ import { LinearGradient } from "expo-linear-gradient";
 import { COLORS } from "../../constants/colors";
 
 import { Ionicons } from "@expo/vector-icons";
-import { WebView } from "react-native-webview";
 
 const RecipeDetailScreen = () => {
   const { id: recipeId } = useLocalSearchParams();
@@ -23,93 +22,47 @@ const RecipeDetailScreen = () => {
   const [isSaved, setIsSaved] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const { user } = useUser();
-  const userId = user?.id;
+  const [ticked, setTicked] = useState({}); // e.g. { "ingredient-0": true, "step-2": true }
+  const account = useAccount();
 
   useEffect(() => {
-    const checkIfSaved = async () => {
-      try {
-        const response = await fetch(`${API_URL}/favorites/${userId}`);
-        const favorites = await response.json();
-        const isRecipeSaved = favorites.some((fav) => fav.recipeId === parseInt(recipeId));
-        setIsSaved(isRecipeSaved);
-      } catch (error) {
-        console.error("Error checking if recipe is saved:", error);
-      }
-    };
+    MealAPI.getMealById(recipeId).then((meal) => {
+      setRecipe(MealAPI.transformMealData(meal));
+      setLoading(false);
+    });
+    listFavorites(account)
+      .then((favorites) => setIsSaved(favorites.some((item) => item.recipeId === Number(recipeId))))
+      .catch((error) => console.error("Error checking favorites:", error));
+  }, [recipeId, account.isSignedIn]);
 
-    const loadRecipeDetail = async () => {
-      setLoading(true);
-      try {
-        const mealData = await MealAPI.getMealById(recipeId);
-        if (mealData) {
-          const transformedRecipe = MealAPI.transformMealData(mealData);
-
-          const recipeWithVideo = {
-            ...transformedRecipe,
-            youtubeUrl: mealData.strYoutube || null,
-          };
-
-          setRecipe(recipeWithVideo);
-        }
-      } catch (error) {
-        console.error("Error loading recipe detail:", error);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkIfSaved();
-    loadRecipeDetail();
-  }, [recipeId, userId]);
-
-  const getYouTubeEmbedUrl = (url) => {
-    // example url: https://www.youtube.com/watch?v=mTvlmY4vCug
-    const videoId = url.split("v=")[1];
-    return `https://www.youtube.com/embed/${videoId}`;
-  };
+  const toggleTick = (key) => setTicked((current) => ({ ...current, [key]: !current[key] }));
 
   const handleToggleSave = async () => {
     setIsSaving(true);
-
     try {
-      if (isSaved) {
-        // remove from favorites
-        const response = await fetch(`${API_URL}/favorites/${userId}/${recipeId}`, {
-          method: "DELETE",
-        });
-        if (!response.ok) throw new Error("Failed to remove recipe");
-
-        setIsSaved(false);
-      } else {
-        // add to favorites
-        const response = await fetch(`${API_URL}/favorites`, {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({
-            userId,
-            recipeId: parseInt(recipeId),
-            title: recipe.title,
-            image: recipe.image,
-            cookTime: recipe.cookTime,
-            servings: recipe.servings,
-          }),
-        });
-
-        if (!response.ok) throw new Error("Failed to save recipe");
-        setIsSaved(true);
-      }
+      if (isSaved) await removeFavorite(account, recipeId);
+      else await addFavorite(account, recipe);
+      setIsSaved(!isSaved);
     } catch (error) {
       console.error("Error toggling recipe save:", error);
-      Alert.alert("Error", `Something went wrong. Please try again.`);
+      Alert.alert("Error", "Something went wrong. Please try again.");
     } finally {
       setIsSaving(false);
     }
   };
 
   if (loading) return <LoadingSpinner message="Loading recipe details..." />;
+
+  if (!recipe) {
+    return (
+      <View style={recipeDetailStyles.notFound}>
+        <Text style={recipeDetailStyles.sectionTitle}>Recipe not found</Text>
+        <TouchableOpacity onPress={() => router.replace("/")}>
+          <Text style={recipeDetailStyles.link}>Back to recipes</Text>
+        </TouchableOpacity>
+      </View>
+    );
+  }
 
   return (
     <View style={recipeDetailStyles.container}>
@@ -132,7 +85,8 @@ const RecipeDetailScreen = () => {
           <View style={recipeDetailStyles.floatingButtons}>
             <TouchableOpacity
               style={recipeDetailStyles.floatingButton}
-              onPress={() => router.back()}
+              onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+              accessibilityLabel="Back"
             >
               <Ionicons name="arrow-back" size={24} color={COLORS.white} />
             </TouchableOpacity>
@@ -144,6 +98,7 @@ const RecipeDetailScreen = () => {
               ]}
               onPress={handleToggleSave}
               disabled={isSaving}
+              accessibilityLabel={isSaved ? "Remove from favorites" : "Add to favorites"}
             >
               <Ionicons
                 name={isSaving ? "hourglass" : isSaved ? "bookmark" : "bookmark-outline"}
@@ -155,9 +110,11 @@ const RecipeDetailScreen = () => {
 
           {/* Title Section */}
           <View style={recipeDetailStyles.titleSection}>
-            <View style={recipeDetailStyles.categoryBadge}>
-              <Text style={recipeDetailStyles.categoryText}>{recipe.category}</Text>
-            </View>
+            {recipe.category && (
+              <View style={recipeDetailStyles.categoryBadge}>
+                <Text style={recipeDetailStyles.categoryText}>{recipe.category}</Text>
+              </View>
+            )}
             <Text style={recipeDetailStyles.recipeTitle}>{recipe.title}</Text>
             {recipe.area && (
               <View style={recipeDetailStyles.locationRow}>
@@ -176,10 +133,10 @@ const RecipeDetailScreen = () => {
                 colors={["#FF6B6B", "#FF8E53"]}
                 style={recipeDetailStyles.statIconContainer}
               >
-                <Ionicons name="time" size={20} color={COLORS.white} />
+                <Ionicons name="list" size={20} color={COLORS.white} />
               </LinearGradient>
-              <Text style={recipeDetailStyles.statValue}>{recipe.cookTime}</Text>
-              <Text style={recipeDetailStyles.statLabel}>Prep Time</Text>
+              <Text style={recipeDetailStyles.statValue}>{recipe.ingredients.length}</Text>
+              <Text style={recipeDetailStyles.statLabel}>Ingredients</Text>
             </View>
 
             <View style={recipeDetailStyles.statCard}>
@@ -187,35 +144,22 @@ const RecipeDetailScreen = () => {
                 colors={["#4ECDC4", "#44A08D"]}
                 style={recipeDetailStyles.statIconContainer}
               >
-                <Ionicons name="people" size={20} color={COLORS.white} />
+                <Ionicons name="footsteps" size={20} color={COLORS.white} />
               </LinearGradient>
-              <Text style={recipeDetailStyles.statValue}>{recipe.servings}</Text>
-              <Text style={recipeDetailStyles.statLabel}>Servings</Text>
+              <Text style={recipeDetailStyles.statValue}>{recipe.instructions.length}</Text>
+              <Text style={recipeDetailStyles.statLabel}>Steps</Text>
             </View>
           </View>
 
           {recipe.youtubeUrl && (
-            <View style={recipeDetailStyles.sectionContainer}>
-              <View style={recipeDetailStyles.sectionTitleRow}>
-                <LinearGradient
-                  colors={["#FF0000", "#CC0000"]}
-                  style={recipeDetailStyles.sectionIcon}
-                >
-                  <Ionicons name="play" size={16} color={COLORS.white} />
-                </LinearGradient>
-
-                <Text style={recipeDetailStyles.sectionTitle}>Video Tutorial</Text>
-              </View>
-
-              <View style={recipeDetailStyles.videoCard}>
-                <WebView
-                  style={recipeDetailStyles.webview}
-                  source={{ uri: getYouTubeEmbedUrl(recipe.youtubeUrl) }}
-                  allowsFullscreenVideo
-                  mediaPlaybackRequiresUserAction={false}
-                />
-              </View>
-            </View>
+            <TouchableOpacity
+              style={recipeDetailStyles.videoButton}
+              onPress={() => Linking.openURL(recipe.youtubeUrl)}
+              accessibilityRole="link"
+            >
+              <Ionicons name="logo-youtube" size={22} color="#CC0000" />
+              <Text style={recipeDetailStyles.videoButtonText}>Watch on YouTube</Text>
+            </TouchableOpacity>
           )}
 
           {/* INGREDIENTS SECTION */}
@@ -235,15 +179,23 @@ const RecipeDetailScreen = () => {
 
             <View style={recipeDetailStyles.ingredientsGrid}>
               {recipe.ingredients.map((ingredient, index) => (
-                <View key={index} style={recipeDetailStyles.ingredientCard}>
+                <TouchableOpacity
+                  key={index}
+                  style={[recipeDetailStyles.ingredientCard, ticked[`ingredient-${index}`] && recipeDetailStyles.ticked]}
+                  onPress={() => toggleTick(`ingredient-${index}`)}
+                  accessibilityRole="checkbox"
+                  aria-checked={Boolean(ticked[`ingredient-${index}`])}
+                >
                   <View style={recipeDetailStyles.ingredientNumber}>
                     <Text style={recipeDetailStyles.ingredientNumberText}>{index + 1}</Text>
                   </View>
                   <Text style={recipeDetailStyles.ingredientText}>{ingredient}</Text>
-                  <View style={recipeDetailStyles.ingredientCheck}>
-                    <Ionicons name="checkmark-circle-outline" size={20} color={COLORS.textLight} />
-                  </View>
-                </View>
+                  <Ionicons
+                    name={ticked[`ingredient-${index}`] ? "checkmark-circle" : "ellipse-outline"}
+                    size={22}
+                    color={COLORS.primary}
+                  />
+                </TouchableOpacity>
               ))}
             </View>
           </View>
@@ -265,7 +217,13 @@ const RecipeDetailScreen = () => {
 
             <View style={recipeDetailStyles.instructionsContainer}>
               {recipe.instructions.map((instruction, index) => (
-                <View key={index} style={recipeDetailStyles.instructionCard}>
+                <TouchableOpacity
+                  key={index}
+                  style={[recipeDetailStyles.instructionCard, ticked[`step-${index}`] && recipeDetailStyles.ticked]}
+                  onPress={() => toggleTick(`step-${index}`)}
+                  accessibilityRole="checkbox"
+                  aria-checked={Boolean(ticked[`step-${index}`])}
+                >
                   <LinearGradient
                     colors={[COLORS.primary, COLORS.primary + "CC"]}
                     style={recipeDetailStyles.stepIndicator}
@@ -276,12 +234,14 @@ const RecipeDetailScreen = () => {
                     <Text style={recipeDetailStyles.instructionText}>{instruction}</Text>
                     <View style={recipeDetailStyles.instructionFooter}>
                       <Text style={recipeDetailStyles.stepLabel}>Step {index + 1}</Text>
-                      <TouchableOpacity style={recipeDetailStyles.completeButton}>
-                        <Ionicons name="checkmark" size={16} color={COLORS.primary} />
-                      </TouchableOpacity>
+                      <Ionicons
+                        name={ticked[`step-${index}`] ? "checkmark-circle" : "ellipse-outline"}
+                        size={22}
+                        color={COLORS.primary}
+                      />
                     </View>
                   </View>
-                </View>
+                </TouchableOpacity>
               ))}
             </View>
           </View>

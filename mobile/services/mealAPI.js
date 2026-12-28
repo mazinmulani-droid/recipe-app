@@ -102,25 +102,22 @@ export const MealAPI = {
       }
     }
 
-    // extract instructions
-    const instructions = meal.strInstructions
-      ? meal.strInstructions.split(/\r?\n/).filter((step) => step.trim())
-      : [];
+    // One line per step. Some recipes also have lines that only say "STEP 1" or "1".
+    const instructions = (meal.strInstructions || "")
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter((line) => line && !/^(step\s*)?\d+[.:)]?$/i.test(line));
 
     return {
       id: meal.idMeal,
       title: meal.strMeal,
-      description: meal.strInstructions
-        ? meal.strInstructions.substring(0, 120) + "..."
-        : "Delicious meal from TheMealDB",
+      description: instructions[0] || null,
       image: meal.strMealThumb,
-      cookTime: "30 minutes",
-      servings: 4,
-      category: meal.strCategory || "Main Course",
-      area: meal.strArea,
+      category: meal.strCategory || null,
+      area: meal.strArea || null,
+      youtubeUrl: meal.strYoutube || null,
       ingredients,
       instructions,
-      originalData: meal,
     };
   },
 };

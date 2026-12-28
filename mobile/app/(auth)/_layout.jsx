@@ -1,10 +1,11 @@
 import { Redirect, Stack } from "expo-router";
-import { useAuth } from "@clerk/clerk-expo";
+import { HAS_ACCOUNTS } from "../../constants/api";
+import { useAccount } from "../../hooks/useAccount";
 
 export default function AuthRoutesLayout() {
-  const { isSignedIn } = useAuth();
+  const { isSignedIn } = useAccount();
 
-  if (isSignedIn) return <Redirect href={"/"} />;
+  if (isSignedIn || !HAS_ACCOUNTS) return <Redirect href={"/"} />;
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }

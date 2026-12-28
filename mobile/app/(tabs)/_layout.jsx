@@ -1,14 +1,15 @@
-import { useAuth } from "@clerk/clerk-expo";
 import { Redirect, Tabs } from "expo-router";
 import { Ionicons } from "@expo/vector-icons";
 import { COLORS } from "../../constants/colors";
+import { HAS_ACCOUNTS } from "../../constants/api";
+import { useAccount } from "../../hooks/useAccount";
 
 const TabsLayout = () => {
-  const { isSignedIn, isLoaded } = useAuth();
+  const { isSignedIn, isLoaded } = useAccount();
 
   if (!isLoaded) return null;
 
-  if (!isSignedIn) return <Redirect href={"/(auth)/sign-in"} />;
+  if (HAS_ACCOUNTS && !isSignedIn) return <Redirect href={"/(auth)/sign-in"} />;
 
   return (
     <Tabs

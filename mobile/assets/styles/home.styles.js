@@ -1,7 +1,8 @@
 import { StyleSheet, Dimensions } from "react-native";
+import { MAX_WIDTH } from "../../constants/layout";
 import { COLORS } from "../../constants/colors";
 
-const { width } = Dimensions.get("window");
+const width = Math.min(Dimensions.get("window").width, MAX_WIDTH);
 const cardWidth = (width - 48) / 2;
 
 export const homeStyles = StyleSheet.create({

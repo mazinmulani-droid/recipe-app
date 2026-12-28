@@ -1,8 +1,6 @@
 import { View, Text, TouchableOpacity } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { COLORS } from "../constants/colors";
 import { recipeCardStyles } from "../assets/styles/home.styles";
 
 export default function RecipeCard({ recipe }) {
@@ -32,21 +30,6 @@ export default function RecipeCard({ recipe }) {
             {recipe.description}
           </Text>
         )}
-
-        <View style={recipeCardStyles.footer}>
-          {recipe.cookTime && (
-            <View style={recipeCardStyles.timeContainer}>
-              <Ionicons name="time-outline" size={14} color={COLORS.textLight} />
-              <Text style={recipeCardStyles.timeText}>{recipe.cookTime}</Text>
-            </View>
-          )}
-          {recipe.servings && (
-            <View style={recipeCardStyles.servingsContainer}>
-              <Ionicons name="people-outline" size={14} color={COLORS.textLight} />
-              <Text style={recipeCardStyles.servingsText}>{recipe.servings}</Text>
-            </View>
-          )}
-        </View>
       </View>
     </TouchableOpacity>
   );

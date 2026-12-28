@@ -10,8 +10,6 @@ import CategoryFilter from "../../components/CategoryFilter";
 import RecipeCard from "../../components/RecipeCard";
 import LoadingSpinner from "../../components/LoadingSpinner";
 
-const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-
 const HomeScreen = () => {
   const router = useRouter();
   const [selectedCategory, setSelectedCategory] = useState(null);
@@ -22,62 +20,20 @@ const HomeScreen = () => {
   const [refreshing, setRefreshing] = useState(false);
 
   const loadData = async () => {
-    try {
-      setLoading(true);
-
-      const [apiCategories, randomMeals, featuredMeal] = await Promise.all([
-        MealAPI.getCategories(),
-        MealAPI.getRandomMeals(12),
-        MealAPI.getRandomMeal(),
-      ]);
-
-      const transformedCategories = apiCategories.map((cat, index) => ({
-        id: index + 1,
-        name: cat.strCategory,
-        image: cat.strCategoryThumb,
-        description: cat.strCategoryDescription,
-      }));
-
-      setCategories(transformedCategories);
-
-      if (!selectedCategory) setSelectedCategory(transformedCategories[0].name);
-
-      const transformedMeals = randomMeals
-        .map((meal) => MealAPI.transformMealData(meal))
-        .filter((meal) => meal !== null);
-
-      setRecipes(transformedMeals);
-
-      const transformedFeatured = MealAPI.transformMealData(featuredMeal);
-      setFeaturedRecipe(transformedFeatured);
-    } catch (error) {
-      console.log("Error loading the data", error);
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const loadCategoryData = async (category) => {
-    try {
-      const meals = await MealAPI.filterByCategory(category);
-      const transformedMeals = meals
-        .map((meal) => MealAPI.transformMealData(meal))
-        .filter((meal) => meal !== null);
-      setRecipes(transformedMeals);
-    } catch (error) {
-      console.error("Error loading category data:", error);
-      setRecipes([]);
-    }
-  };
-
-  const handleCategorySelect = async (category) => {
-    setSelectedCategory(category);
-    await loadCategoryData(category);
+    const [apiCategories, featuredMeal] = await Promise.all([
+      MealAPI.getCategories(),
+      MealAPI.getRandomMeal(),
+    ]);
+    setCategories(
+      apiCategories.map((cat) => ({ id: cat.idCategory, name: cat.strCategory, image: cat.strCategoryThumb }))
+    );
+    setSelectedCategory((current) => current ?? apiCategories[0]?.strCategory ?? null);
+    setFeaturedRecipe(MealAPI.transformMealData(featuredMeal));
+    setLoading(false);
   };
 
   const onRefresh = async () => {
     setRefreshing(true);
-    // await sleep(2000);
     await loadData();
     setRefreshing(false);
   };
@@ -86,7 +42,18 @@ const HomeScreen = () => {
     loadData();
   }, []);
 
-  if (loading && !refreshing) return <LoadingSpinner message="Loading delicions recipes..." />;
+  useEffect(() => {
+    if (!selectedCategory) return;
+    let isCurrent = true; // ignore a slow answer for a category the user already left
+    MealAPI.filterByCategory(selectedCategory).then((meals) => {
+      if (isCurrent) setRecipes(meals.map(MealAPI.transformMealData));
+    });
+    return () => {
+      isCurrent = false;
+    };
+  }, [selectedCategory]);
+
+  if (loading && !refreshing) return <LoadingSpinner message="Loading recipes..." />;
 
   return (
     <View style={homeStyles.container}>
@@ -152,14 +119,6 @@ const HomeScreen = () => {
                     </Text>
 
                     <View style={homeStyles.featuredMeta}>
-                      <View style={homeStyles.metaItem}>
-                        <Ionicons name="time-outline" size={16} color={COLORS.white} />
-                        <Text style={homeStyles.metaText}>{featuredRecipe.cookTime}</Text>
-                      </View>
-                      <View style={homeStyles.metaItem}>
-                        <Ionicons name="people-outline" size={16} color={COLORS.white} />
-                        <Text style={homeStyles.metaText}>{featuredRecipe.servings}</Text>
-                      </View>
                       {featuredRecipe.area && (
                         <View style={homeStyles.metaItem}>
                           <Ionicons name="location-outline" size={16} color={COLORS.white} />
@@ -178,7 +137,7 @@ const HomeScreen = () => {
           <CategoryFilter
             categories={categories}
             selectedCategory={selectedCategory}
-            onSelectCategory={handleCategorySelect}
+            onSelectCategory={setSelectedCategory}
           />
         )}
 
@@ -196,7 +155,6 @@ const HomeScreen = () => {
               columnWrapperStyle={homeStyles.row}
               contentContainerStyle={homeStyles.recipesGrid}
               scrollEnabled={false}
-              // ListEmptyComponent={}
             />
           ) : (
             <View style={homeStyles.emptyState}>

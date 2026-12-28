@@ -167,19 +167,34 @@ export const recipeDetailStyles = StyleSheet.create({
     fontSize: 12,
     fontWeight: "600",
   },
-  videoCard: {
-    height: 220,
-    borderRadius: 20,
-    overflow: "hidden",
+  videoButton: {
+    flexDirection: "row",
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 10,
+    minHeight: 48,
+    marginBottom: 32,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: COLORS.border,
     backgroundColor: COLORS.card,
-    shadowColor: COLORS.shadow,
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
   },
-  webview: {
+  videoButtonText: {
+    fontSize: 16,
+    fontWeight: "600",
+    color: COLORS.text,
+  },
+  ticked: {
+    opacity: 0.5,
+  },
+  notFound: {
     flex: 1,
+    padding: 24,
+    gap: 16,
+  },
+  link: {
+    fontSize: 16,
+    color: COLORS.primary,
   },
   ingredientsGrid: {
     gap: 12,
@@ -215,9 +230,6 @@ export const recipeDetailStyles = StyleSheet.create({
     fontSize: 16,
     color: COLORS.text,
     lineHeight: 22,
-  },
-  ingredientCheck: {
-    opacity: 0.5,
   },
   instructionsContainer: {
     gap: 16,
@@ -264,14 +276,6 @@ export const recipeDetailStyles = StyleSheet.create({
     fontSize: 12,
     color: COLORS.textLight,
     fontWeight: "500",
-  },
-  completeButton: {
-    width: 24,
-    height: 24,
-    borderRadius: 12,
-    backgroundColor: COLORS.primary + "20",
-    justifyContent: "center",
-    alignItems: "center",
   },
 
   primaryButton: {

@@ -1,7 +1,8 @@
 import { View, Text, Alert, ScrollView, TouchableOpacity, FlatList } from "react-native";
-import { useClerk, useUser } from "@clerk/clerk-expo";
-import { useEffect, useState } from "react";
-import { API_URL } from "../../constants/api";
+import { useCallback, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useAccount } from "../../hooks/useAccount";
+import { listFavorites } from "../../services/favorites";
 import { favoritesStyles } from "../../assets/styles/favorites.styles";
 import { COLORS } from "../../constants/colors";
 import { Ionicons } from "@expo/vector-icons";
@@ -10,41 +11,27 @@ import NoFavoritesFound from "../../components/NoFavoritesFound";
 import LoadingSpinner from "../../components/LoadingSpinner";
 
 const FavoritesScreen = () => {
-  const { signOut } = useClerk();
-  const { user } = useUser();
+  const account = useAccount();
   const [favoriteRecipes, setFavoriteRecipes] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const loadFavorites = async () => {
-      try {
-        const response = await fetch(`${API_URL}/favorites/${user.id}`);
-        if (!response.ok) throw new Error("Failed to fetch favorites");
-
-        const favorites = await response.json();
-
-        // transform the data to match the RecipeCard component's expected format
-        const transformedFavorites = favorites.map((favorite) => ({
-          ...favorite,
-          id: favorite.recipeId,
-        }));
-
-        setFavoriteRecipes(transformedFavorites);
-      } catch (error) {
-        console.log("Error loading favorites", error);
-        Alert.alert("Error", "Failed to load favorites");
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadFavorites();
-  }, [user.id]);
+  // Runs each time the tab opens, so a recipe saved a moment ago is there
+  useFocusEffect(
+    useCallback(() => {
+      listFavorites(account)
+        .then((favorites) => setFavoriteRecipes(favorites.map((item) => ({ ...item, id: item.recipeId }))))
+        .catch((error) => {
+          console.log("Error loading favorites", error);
+          Alert.alert("Error", "Failed to load favorites");
+        })
+        .finally(() => setLoading(false));
+    }, [account.isSignedIn])
+  );
 
   const handleSignOut = () => {
     Alert.alert("Logout", "Are you sure you want to logout?", [
       { text: "Cancel", style: "cancel" },
-      { text: "Logout", style: "destructive", onPress: signOut },
+      { text: "Logout", style: "destructive", onPress: () => account.signOut() },
     ]);
   };
 
@@ -55,9 +42,15 @@ const FavoritesScreen = () => {
       <ScrollView showsVerticalScrollIndicator={false}>
         <View style={favoritesStyles.header}>
           <Text style={favoritesStyles.title}>Favorites</Text>
-          <TouchableOpacity style={favoritesStyles.logoutButton} onPress={handleSignOut}>
-            <Ionicons name="log-out-outline" size={22} color={COLORS.text} />
-          </TouchableOpacity>
+          {account.isSignedIn && (
+            <TouchableOpacity
+              style={favoritesStyles.logoutButton}
+              onPress={handleSignOut}
+              accessibilityLabel="Log out"
+            >
+              <Ionicons name="log-out-outline" size={22} color={COLORS.text} />
+            </TouchableOpacity>
+          )}
         </View>
 
         <View style={favoritesStyles.recipesSection}>
