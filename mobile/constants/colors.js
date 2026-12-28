@@ -86,7 +86,20 @@ const roseGoldTheme = {
   shadow: "#000000",
 };
 
+// colours follow the sweetgreen style, see DESIGN.md
+const farmTheme = {
+  primary: "#00473C",
+  background: "#F4F3E7",
+  text: "#0E150E",
+  border: "#D8E5D6",
+  white: "#FFFFFF",
+  textLight: "#66695F",
+  card: "#FFFFFF",
+  shadow: "#000000",
+};
+
 export const THEMES = {
+  farm: farmTheme,
   coffee: coffeeTheme,
   forest: forestTheme,
   purple: purpleTheme,
@@ -98,4 +111,4 @@ export const THEMES = {
 };
 
 // 👇 change this to switch theme
-export const COLORS = THEMES.purple;
+export const COLORS = THEMES.farm;

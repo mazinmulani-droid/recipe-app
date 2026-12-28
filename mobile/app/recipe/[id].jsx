@@ -130,7 +130,7 @@ const RecipeDetailScreen = () => {
           <View style={recipeDetailStyles.statsContainer}>
             <View style={recipeDetailStyles.statCard}>
               <LinearGradient
-                colors={["#FF6B6B", "#FF8E53"]}
+                colors={[COLORS.primary, COLORS.primary]}
                 style={recipeDetailStyles.statIconContainer}
               >
                 <Ionicons name="list" size={20} color={COLORS.white} />
@@ -141,7 +141,7 @@ const RecipeDetailScreen = () => {
 
             <View style={recipeDetailStyles.statCard}>
               <LinearGradient
-                colors={["#4ECDC4", "#44A08D"]}
+                colors={[COLORS.primary, COLORS.primary]}
                 style={recipeDetailStyles.statIconContainer}
               >
                 <Ionicons name="footsteps" size={20} color={COLORS.white} />
@@ -204,7 +204,7 @@ const RecipeDetailScreen = () => {
           <View style={recipeDetailStyles.sectionContainer}>
             <View style={recipeDetailStyles.sectionTitleRow}>
               <LinearGradient
-                colors={["#9C27B0", "#673AB7"]}
+                colors={[COLORS.primary, COLORS.primary]}
                 style={recipeDetailStyles.sectionIcon}
               >
                 <Ionicons name="book" size={16} color={COLORS.white} />
