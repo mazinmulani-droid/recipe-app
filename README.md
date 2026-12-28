@@ -4,6 +4,8 @@
 
 Browse recipes by category, search by dish or ingredient, tick off ingredients while you cook, and save favorites. Recipes come from [TheMealDB](https://www.themealdb.com/api.php).
 
+**Live web version (guest mode):** https://recipe-app-qz0j.onrender.com
+
 This began as a public React Native course project. Changes since then:
 
 - **Secure favorites:** the server checks the Clerk login token and takes the user from it. Before, anyone could read or delete another person's favorites by changing the id in the address.
